@@ -16,9 +16,7 @@ This resource is the root endpoint for all created orders. After any call to ``n
 |br|
 Subscribers wanting to keep their animation files must do at least one of two things:
 
-1. Download and manage their files as they wish as they are created; older content in the ``/orders`` resource is scrubbed daily for storage re-use. ACME only supports content availability in ``/orders`` for 3 days after creation.
-
-2. Optionally, ACME customers can pay ACME additionally for CDN subscription. ACME provides for automated uploading of generated content to our CDN provider. See the `CDN section <https://acme.readthedocs.io/en/latest/CDN.html>`_ of this documentaion for details.
+Download and manage their files as they wish as they are created; older content in the ``/orders`` resource is scrubbed daily for storage re-use. ACME only supports content availability in ``/orders`` for 3 days after creation.
 
 Example URLs:
 ::

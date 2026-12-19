@@ -17,42 +17,35 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-import re
-import requests
+import sys
 import tempfile
 from os.path import join
 
-# Setup Request for animation
-request_object = requests.Session()
-code_request_url = (
-    'https://api.acme.codes/new?'  # Creation endpoint
-    'msg=ThisDemonstratesImageQRCode'  # Message to embed into QR code 
-    '&format=png'  # Request direct return format of image png
-    '&xres=800' 
-    '&yres=800'
-    # imgScaleStill below can be used to scale img, but with increasing
-    # risk to scanability.
-    # '&imgScaleStill=0.33',
+import requests
+
+# img1 is fetched by the service. The picture sits in the middle of the still
+# code. imgScaleStill changes that fraction. The default is 0.33. Larger
+# values are more likely to hurt scanning. The service snaps the picture to
+# whole tiles and keeps its proportions, so a margin of the background color
+# can remain. A square picture leaves less of that margin.
+response = requests.post(
+    'https://api.acme.codes/v1/orders',
+    json={
+        'msg': 'ThisDemonstratesImageQRCode',
+        'format': 'PNG',
+        'xres': 800,
+        'yres': 800,
+        'img1': 'https://api.acme.codes/images/tests/img1.png',
+    },
+    timeout=120,
 )
+if response.status_code != 201:
+    print('Create failed: ' + str(response.status_code))
+    print(response.text)
+    sys.exit(1)
 
-with open('ImageFileOnYourComputer.png', 'rb') as fh:
-    code_request_response = requests.post(
-        url=code_request_url,
-        files={'ufile': fh}
-    )
-
-    if code_request_response.status_code != 200:
-        print('Problem with api call: ' + code_request_url)
-        print(code_request_response.text)
-        import sys
-        sys.exit(1)
-
-# Save the png file in current directory
-disp_header = code_request_response.headers['content-disposition']
-filename = re.findall("filename=\"(.+)\"", disp_header)[0]
-drop_image_file = join(tempfile.gettempdir(), filename)
-print('Saving file to: ' + drop_image_file)
-with open(drop_image_file, 'wb') as file_handle:
-    for chunk in code_request_response.iter_content(4096):
-        file_handle.write(chunk)
+saved = join(tempfile.gettempdir(), 'acme-code-with-image.png')
+print('Saving file to: ' + saved)
+with open(saved, 'wb') as handle:
+    handle.write(response.content)
 print('Done.')

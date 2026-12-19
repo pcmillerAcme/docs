@@ -40,7 +40,25 @@
     <table>
     <tr>
     <td>
-    <img src="https://api.acme.codes/new?msg=AcmeSDKJsApiExample&format=png">
+    <img id="code" alt="Still QR code">
+    <script>
+    fetch('https://api.acme.codes/v1/orders', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            msg: 'AcmeSDKJsApiExample',
+            format: 'PNG',
+            xres: 400,
+            yres: 400
+        })
+    }).then(function (response) {
+        if (response.status !== 201)
+            throw new Error('Create failed: ' + response.status);
+        return response.blob();
+    }).then(function (blob) {
+        document.getElementById('code').src = URL.createObjectURL(blob);
+    });
+    </script>
     </td>
     </tr>
     </table>

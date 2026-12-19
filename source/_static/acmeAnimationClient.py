@@ -17,59 +17,54 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-import os
-import requests
+import sys
 import tempfile
 from os.path import join
 from time import sleep
 
-# Setup Request for animation
-request_object = requests.Session()
-new_anim_request_url = (
-    'https://api.acme.codes/new?'  # Animation creation endpoint 
-    'msg=ThisDemoCodeMadeFromPythonClient&'  # The message to embed into the QR code
-    'anim=Cube&'  # This is an interesting animation that completes quickly
-    'fbx=0&'  # Optional: Suppress fbx for faster response time
-    'xres=800&'  # Optional: since you're a developer...
-    'yres=800&'  # ...let's make the resolution better than default
-    # ... many other options exist; see documentation on the /new endpoint
+import requests
+
+API = 'https://api.acme.codes'
+session = requests.Session()
+
+created = session.post(
+    API + '/v1/orders',
+    json={
+        'msg': 'ThisDemoCodeMadeFromPythonClient',
+        'anim': 'Spin',
+        'xres': 800,
+        'yres': 800,
+    },
+    timeout=60,
 )
+if created.status_code != 201:
+    print('Create failed: ' + str(created.status_code))
+    print(created.text)
+    sys.exit(1)
+order = created.json()
+order_number = order['orderNumber']
+progress_url = API + '/v1/orders/' + order_number + '/progress'
+mp4_url = API + '/v1/orders/' + order_number + '/mp4'
+print('The new order number is: ' + order_number)
+print('The mp4 will be temporarily available at: ' + mp4_url)
 
-# Send anim request and get back eventual location
-# of requested mp4 file
-order_request_response = request_object.get(new_anim_request_url)
-if order_request_response.status_code != 200:
-    print('Problem with api call: ' + new_anim_request_url)
-    import sys
-    sys.exit()
-new_order_data = order_request_response.json()
-print('The new order number is: ' + new_order_data['orderNumber'])
-print('The mp4 will be temporarily available at : ' + new_order_data['mp4'])
+progress = 0
+info = {}
+while progress < 100:
+    sleep(2)
+    polled = session.get(progress_url, timeout=60)
+    info = polled.json()
+    stage = str(info.get('stage', ''))
+    print(str(info.get('progress')) + '% complete, currently in stage "' + stage + '"')
+    if stage.startswith('Failed'):
+        print(stage)
+        sys.exit(1)
+    progress = float(info.get('progress') or 0)
 
-# Query the api to know when it is complete
-progress_url = ('https://api.acme.codes/orders/' +
-                new_order_data['orderNumber'] +
-                '/progress'
-                )
-percent_complete = 0
-while percent_complete < 100:
-    sleep(2)  # Animations take time, be reasonable
-    progress_response = request_object.get(progress_url)
-    progress_info = progress_response.json()
-    print(str(progress_info['progress']) +
-          '% complete, currently in stage "' +
-          progress_info['stage'] + '"'
-          )
-    percent_complete = progress_info['progress']
-print(str(progress_info['progress']) + '% complete')
-
-# Grab the mp4 file and save it in current directory
-mp4_request = request_object.get(new_order_data['mp4'])
-drop_image_file = join(
-    tempfile.gettempdir(),
-    os.path.basename(new_order_data['mp4']))
-print('Saving file to: ' + drop_image_file)
-with open(drop_image_file, 'wb') as file_handle:
-    for chunk in mp4_request.iter_content(4096):
-        file_handle.write(chunk)
+mp4 = session.get(mp4_url, timeout=120)
+saved = join(tempfile.gettempdir(), order_number + '.mp4')
+print('Saving file to: ' + saved)
+with open(saved, 'wb') as handle:
+    for chunk in mp4.iter_content(4096):
+        handle.write(chunk)
 print('Done.')

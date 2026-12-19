@@ -1,11 +1,7 @@
 
-.. |br| raw:: html
-
-   <br />
-
 AnimationLibrary
 ################
 
-This is a standard html page for humans - not an API resource - which lists available animations in a searchable table. There is a link to it from the api top url of api.acme.codes.
+`https://api.acme.codes/AnimationLibrary <https://api.acme.codes/AnimationLibrary>`_ is a page for people. It lists the animations and plays a preview of each one.
 
-`https://api.acme.codes/AnimationLibrary <https://api.acme.codes/AnimationLibrary>`_
+The machine-readable list is ``GET /v1/anims``. One animation's timing, price, and tags are ``GET /v1/anims/{name}``.

@@ -20,52 +20,90 @@
 let orderRequestJson = null;
 let mp4Animation = null;
 
-function getQrCode()
+function postJson(url, body, on201)
     {
-    // Clear out any previously displayed animation
-    mp4Animation = document.getElementById("mp4Animation");
-    mp4Animation.setAttribute("src", "");
-    // Send request for new animation
-    // and retrieve order number response
-    let orderRequest = getAbstractedXmlObj();
-    orderRequest.tgtUrl = (
-        'https://api.acme.codes/new?' + // Animation creation endpoint
-        'msg=ThisDemoCodeMadeFromAnimationImageClient&' +  // Message to embed into the QR code
-        'anim=Cubist_Smooth&' + // One of many animation options, see animation library
-        'xres=800&' +  // higher than default resolution
-        'yres=800&' +  // higher than default resolution
-        'apiKey=6d3873dc-af01-4cc0-bbb2-0f3537b21f80'  // All image upload requests require an apiKey.
-        // ... Many other options exist, see documentation on the /new resource
-        );
-    let fd = {};
-    if (typeof(document.getElementById('acmeUploadFile').files[0]) !== 'undefined')
+    let request = getAbstractedXmlObj();
+    request.onreadystatechange = function()
         {
-        fd = new FormData();
-        fd.append('ufile', document.getElementById('acmeUploadFile').files[0]);
-        }
-
-    orderRequest.onreadystatechange = function()
-        {
-        if (orderRequest.readyState === 4 && orderRequest.status === 200)
+        if (request.readyState === 4)
             {
-            orderRequestJson = JSON.parse(orderRequest.responseText);
-            document.getElementById('orderNumber').innerHTML =
-                orderRequestJson.orderNumber;
-            document.getElementById('mp4File').innerHTML =
-                orderRequestJson.mp4;
-            queryAndUpdateProgress();
+            if (request.status === 201)
+                on201(JSON.parse(request.responseText));
+            else
+                document.getElementById('orderStage').innerHTML =
+                    'Create failed: ' + request.status + ' ' + request.responseText;
             }
         };
-    if (fd !== {})
+    request.open('POST', url);
+    request.setRequestHeader('Content-Type', 'application/json');
+    request.send(JSON.stringify(body));
+    }
+
+function showOrder(order)
+    {
+    orderRequestJson = order;
+    document.getElementById('orderNumber').innerHTML = order.orderNumber;
+    document.getElementById('mp4File').innerHTML =
+        'https://api.acme.codes/v1/orders/' + order.orderNumber + '/mp4';
+    queryAndUpdateProgress();
+    }
+
+function getQrCode()
+    {
+    mp4Animation = document.getElementById("mp4Animation");
+    mp4Animation.setAttribute("src", "");
+    let fileInput = document.getElementById('acmeUploadFile');
+    let chosen = fileInput.files && fileInput.files[0];
+    if (!chosen)
         {
-        orderRequest.open('POST', orderRequest.tgtUrl);
-        orderRequest.send(fd);
+        postJson('https://api.acme.codes/v1/orders', {
+            msg: 'ThisDemoCodeMadeFromAnimationImageClient',
+            anim: 'Spin',
+            xres: 800,
+            yres: 800
+            }, showOrder);
+        return;
         }
-    else
+    let email = document.getElementById('acmeEmail').value.trim();
+    if (!email)
         {
-        orderRequest.open('GET', orderRequest.tgtUrl);
-        orderRequest.send();
+        document.getElementById('orderStage').innerHTML =
+            'A local picture needs a member email verified within the last 31 days.';
+        return;
         }
+    postJson('https://api.acme.codes/v1/orders', {
+        anim: 'Still',
+        format: 'JSON',
+        email: email,
+        waitForImage: true
+        }, function(holder)
+        {
+        let upload = getAbstractedXmlObj();
+        let form = new FormData();
+        form.append('email', email);
+        form.append('ufile', chosen);
+        upload.onreadystatechange = function()
+            {
+            if (upload.readyState !== 4)
+                return;
+            if (upload.status !== 200)
+                {
+                document.getElementById('orderStage').innerHTML =
+                    'Image upload failed: ' + upload.status + ' ' + upload.responseText;
+                return;
+                }
+            postJson('https://api.acme.codes/v1/orders', {
+                msg: 'ThisDemoCodeMadeFromAnimationImageClient',
+                anim: 'Spin',
+                xres: 800,
+                yres: 800,
+                email: email,
+                imageFrom: holder.orderNumber
+                }, showOrder);
+            };
+        upload.open('POST', 'https://api.acme.codes/v1/orders/' + holder.orderNumber + '/image');
+        upload.send(form);
+        });
     }
 
 function queryAndUpdateProgress()
@@ -73,7 +111,7 @@ function queryAndUpdateProgress()
     {
     let progressRequest = getAbstractedXmlObj();
     progressRequest.tgtUrl = (
-        'https://api.acme.codes/orders/' +
+        'https://api.acme.codes/v1/orders/' +
         document.getElementById('orderNumber').innerHTML +
         '/progress');
     progressRequest.onreadystatechange = function()
@@ -85,7 +123,7 @@ function queryAndUpdateProgress()
                 orderProgressJson.progress + "%";
             document.getElementById('orderStage').innerHTML =
                 orderProgressJson.stage;
-            if (orderProgressJson.progress === 100)
+            if (Number(orderProgressJson.progress) >= 100)
                 {
                 mp4Animation.setAttribute(
                     "src",

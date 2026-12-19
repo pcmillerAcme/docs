@@ -8,49 +8,31 @@
 
     <video src="./_static/AcmeDocsTopAnimation.mp4" width="500" height="500" playsinline autoplay loop muted></video>
 
-api.acme.codes ReST documentation
-=================================
+api.acme.codes
+==============
 
-
-================
 Introduction
-================
+============
 
 |vid|
 
-This documentation describes the `REST <https://en.wikipedia.org/wiki/Representational_state_transfer>`_ ful `Web Application Programming Interface <https://en.wikipedia.org/wiki/Web_API>`_ (Web API) supporting the  `Software as a Service (SaaS) <https://en.wikipedia.org/wiki/Software_as_a_service>`_ provided by `Animated Codes Made Easy LLC <https://www.acme.codes>`_, or 'ACME'.
+This is the Rest API for `Animated Codes Made Easy LLC <https://www.acme.codes>`_ (ACME). It creates scannable codes, including QR Codes, as still images, and as short animated versions of QR codes, which are much more pleasing and self-documenting as to their content.
 
-ACME's service provides near real time creation of customized **animations** of any scannable code, including QR Codes.
-|br|
-|br|
-Standard QR Codes (non-animated) can also be created, and are free of charge within certain volume limitations.
+The service root is `https://api.acme.codes <https://api.acme.codes>`_, with primary endpoints under v1 ``https://api.acme.codes/v1``
 
-If you are a software developer interested in using ACME's service, this documentation is for you. If you are not a software developer, you'll probably be happier visiting ACME's home page: `www.acme.codes <http://www.acme.codes>`_.
+Developers can make calls without an API key to explore the service, generating test animations that still prove API functionality. Without a subscriber API key, an animated code is a demonstration: the scan opens an ACME page that shows the message you sent, and the animation is watermarked in certain subframes of the animation. A paid subscriber ``apiKey`` embeds the message with no constraints or limits relating to our service. Write to `peter@acme.codes <mailto:peter@acme.codes?subject=From%20RTD:%20Interest%20in%20ACME%20Web%20Service>`_ for a key. Individual animations paid for through the `Animation Library <https://api.acme.codes/AnimationLibrary>`_ also are fully unlimited.
 
-This documentation describes the ReST API call sequences for requesting an animated code online. 
+Order animation files (usually mp4s) created by the service are made available for download only temporarily. Animation completion notification emails provide multiple download options for the user to attain and publish as they wish.
 
-The root domain of the API described here is `https://api.acme.codes <https://api.acme.codes>`_
-
-Most example workflows described in this documentation will function for anyone without payment; in particular standard QR Codes can be generated without any payment (for free). However, for calls made to the API without a paid API key, messages embedded into *animated* codes will be prefixed to ACME's website in a way that limits commercial use but still demonstrates ACME's real time encoding ability. All generated demonstration codes are scannable, however the embedded link will only affirm the requested test message rather than contain the original message. To encode messages into animated codes without this prefixed demonstration restriction, a subscription-based business agreement with ACME must first be paid for.
-
-The majority of API calls made available here can be experimented with by anyone with a browser. Simply try the links directly, or copy, edit, and paste them to create your own test codes.
-
-A note on file hosting:|br| The animation files created by this service can be very large. Correspondingly, the length of time files are available for download is different based on subscription:|br|
-|br|
-- Free demo and retail animations are only available for download for a few hours. Users must manage their file hosting on their own after animation creation. |br|
-|br|
-- Paying subscribers may choose to have their files automatically hosted on our `Microsoft Azure <https://azure.microsoft.com>`_ based global cloud provider `Content Delivery Network (CDN) <https://en.wikipedia.org/wiki/Content_delivery_network>`_  . |br|
-|br|
-
-If you have feedback or questions on this documentation, or if you are interested in purchasing bulk quantity near real time animated codes or QR codes through ACME's API, please contact `sales@acme.codes <mailto:sales@acme.codes?subject=From%20RTD:%20Interest%20in%20ACME%20Web%20Service>`_  
+``GET /v1`` returns the names of the calls. The sections below are the contract.
 
 Certain design and architectural features of api.acme.codes are patented under `US 10,083,535 B2 <https://patents.google.com/patent/US10083535B2>`_.
 
-'QR Code' is a registered trademark of DENSO WAVE INCORPORATED
+'QR Code' is a registered trademark of DENSO WAVE INCORPORATED.
 
 .. image:: ./_static/AcmeLogo.png
-   
-   
+
+
 .. toctree::
    :maxdepth: 2
    :caption: Contents:
@@ -58,12 +40,12 @@ Certain design and architectural features of api.acme.codes are patented under `
    Basics
    Endpoints
    Parameters
-   SDK+Postman
+   Image
+   Formats
    AnimationLibrary
    AnimationEngine
-   Formats
-   Thumbnails
-   CDN
+   thumbnails
+   SDK+Postman
 
 Indices and tables
 ==================

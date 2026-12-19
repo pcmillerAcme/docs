@@ -1,75 +1,54 @@
 
-.. |br| raw:: html
-
-   <br />
-
 Basics
 ######
 
-Examples
-""""""""
+The service has two create sequences. Both start with ``POST https://api.acme.codes/v1/orders`` and a JSON body. Send ``Content-Type: application/json``.
 
-Here's the simplest call to our service to generate a **standard** QR code (not one of our higher end animated codes):
+Animated code
+=============
 
-`https://api.acme.codes/new?msg=myAwesomeLittleStore.com/purchasePages/redBicycle&format=png <https://api.acme.codes/new?msg=myAwesomeLittleStore.com/purchasePages/redBicycle&format=png>`_
+Animation creation takes longer than the typical HTTP response. So the standard sequence is: create the order, poll progress, then download the file.
 
-The above call defaults to returning a low resolution image containing the scannable QR code. Here's a call with parameters to request a code with higher resolution, and some custom colors in the registration eyes:
+1. ``POST /v1/orders`` with the order fields. ``201`` returns JSON with ``orderNumber``, a ``progress`` URL, and the file URLs that this order will produce.
+2. ``GET /v1/orders/{orderNumber}/progress`` until ``progress`` is ``100``. Other states of the creation process are reported in the response.
+3. ``GET`` the media URL from the create response, or ``GET /v1/orders/{orderNumber}/mp4``.
 
-`https://api.acme.codes/new?msg=myAwesomeLittleStore.com/purchasePages/redBicycle&format=png&xres=800&yres=800&eyeColor=0000aa <https://api.acme.codes/new?msg=myAwesomeLittleStore.com/purchasePages/redBicycle&format=png&xres=800&yres=800&eyeColor=0000aa>`_
+A media read before the file exists returns ``202``. Poll progress and request the file again.
 
-Notice full anti aliased quality, and that these calls are GET's and easily can work in your browser directly.
+.. code-block:: json
 
-These standard QR codes are created in very little time, so and actual image is directly returned. Animated QR codes require much more time to create than is acceptable for an internet query/response, so the call sequence is a few more steps to avoid unacceptably long response times.
+   {
+     "msg": "https://myWebsite.com/productPurchasePage20",
+     "anim": "Spin",
+     "xres": 800,
+     "yres": 800
+   }
 
-Call Sequences
-""""""""""""""
+.. code-block:: json
 
-There are two call sequences: the Animated QR code sequence and the Standard QR code sequence demonstrated above.
+   {
+     "orderNumber": "1629832688_3F9UYOQ9",
+     "progress": "https://api.acme.codes/v1/orders/1629832688_3F9UYOQ9/progress",
+     "mp4": "https://api.acme.codes/v1/orders/1629832688_3F9UYOQ9/AcmeCode_810403.mp4"
+   }
 
-Animated QR codes
-+++++++++++++++++
+The service defaults are animation ``Exchange``, 150 by 150, 30 frames per second, and an mp4. Gif and fbx are off unless you set them to true. Individual frames and zip file of frames are also available.
 
+Still image
+===========
 
-To generate an animated QR code, the API call sequence is:
+A still PNG is one call and the response body is the PNG.
 
-=====  ==================  ==================================================
-1.     /new                Initiate QR code creation with optional parameters, receive order number and location where final animation will be published
-2.     /order/#/progress   Repeat progress check until animation is completed
-3.     /order/#/<mp4File>  Retrieve the mp4 animation file
-=====  ==================  ==================================================
+.. code-block:: json
 
-Some animations take a few seconds to create, while others take many minutes. This sequence supports immediate API responses and informing clients of progress without hanging or having to write code to support '202 - in progress` return codes.
+   {
+     "msg": "https://myWebsite.com/productPurchasePage20",
+     "format": "PNG",
+     "xres": 800,
+     "yres": 800
+   }
 
-Standard QR codes
-+++++++++++++++++
+``format`` ``PNG`` selects the still animation. The response is ``201`` and the PNG bytes. ``format`` ``PNG`` together with a non-still ``anim`` is ``400``.
 
-To generate a standard QR code, the API call sequence is:
+A public image can be placed in the code with ``img1`` set to an ``https`` URL the service can fetch. A file from the caller's disk uses the sequence on the `Image <Image.html>`_ page.
 
-=====  =====  ======================================================================
-1.     /new   Initiate creation with desired parameters, receive png image response
-=====  =====  ======================================================================
-
-Standard QR code creation time is less than a second, so this sequence supports direct return of requested content.
-
-|br|
-|br|
-|br|
-|br|
-|br|
-|br|
-|br|
-|br|
-|br|
-|br|
-|br|
-|br|
-|br|
-|br|
-|br|
-|br|
-|br|
-|br|
-|br|
-|br|
-|br|
-|br|

@@ -1,116 +1,116 @@
 
-.. |br| raw:: html
-
-   <br />
-
 Endpoints
 #########
 
-/new
-""""
+The host is ``https://api.acme.codes``. ``{id}`` is the ``orderNumber`` from create.
 
-``/new`` starts the creation process of a new animated code and returns a JSON formatted response containing the **Order Number** to be used for all subsequent queries about (and certain limited updates to) the started animation. Also, the final media file location will be returned, though it will not be available until the progress endpoint indicates creation is complete.
+``GET /v1`` returns the call names. Unknown ``/v1`` paths return ``404`` JSON. A verb the path does not allow returns ``405`` JSON, with an ``Allow`` header.
 
+.. code-block:: json
 
-Example:
-::
+   {
+     "index": "/v1",
+     "create": "POST /v1/orders",
+     "pause": "POST /v1/orders/{id}/pause",
+     "resume": "POST /v1/orders/{id}/resume",
+     "cancel": "POST /v1/orders/{id}/cancel",
+     "delete": "DELETE /v1/orders/{id}",
+     "image": "POST /v1/orders/{id}/image",
+     "anims": "/v1/anims",
+     "version": "/v1/version"
+   }
 
-    GET https://api.acme.codes/new?msg=HelloQrScannersOfTheWorld!
+POST /v1/orders
+===============
 
-Return JSON:
-::
+Creates one order. The body is a JSON object. An empty body uses the defaults. ``Content-Type`` must contain ``json`` when the body is not empty. The body limit is 1,000,000 bytes. A query string is ``400``. An unknown field is ``400``. Nested objects and arrays are ``400``. Strings, numbers, booleans, and ``null`` are accepted. ``null`` omits that field.
 
-    {"orderNumber": "1629832688_3F9UYOQ9", "mp4": "https://api.acme.codes/orders/1629832688_3F9UYOQ9/AcmeCode_810403.mp4"}
+A successful JSON create is ``201``. ``Location`` is ``https://api.acme.codes/v1/orders/{orderNumber}``. The body contains ``orderNumber``, ``progress``, and a URL for each product the order will make (``mp4``, ``gif``, ``fbx``, ``png``).
 
-Note if a custom image it to be integrated into the code, this endpoint must be targeted with a POST, along with the image in the post body.
-::
+``format`` ``PNG`` on a still waits for the image and returns ``201`` with the PNG bytes. Other accepted ``format`` values are ``JSON`` (the default) and ``html``. ``JSON`` is that exact spelling. ``html`` returns a page of links for the new order.
 
-    POST https://api.acme.codes/new?msg=ThisCodeHasAnImage!
+Field errors during create are ``400``. The body names the error, the cause, and an example. ``format`` ``PNG`` with a non-still ``anim`` is ``400``.
 
-See the `Parameters <./Parameters.html>`_ definition for the options affecting QR code creation, and SDK for working service call examples.
+See `Parameters <Parameters.html>`_ for the fields and `Image <Image.html>`_ for pictures.
 
-/orders/#/progress
-""""""""""""""""""
+GET /v1/orders/{id}/progress
+============================
 
-The /orders/#/progress endpoint returns a JSON-formatted response indicating the current state of code creation. Since animated QR code creation time is highly variant (minimum times of a few seconds and maximum times up to 30 minutes), calling this resource is essential to confirm that animation creation is proceeding, and knowing when creation has  completed, at which point the last call of retrieving the animation media file (mp4, gif, fbx) can be done.
+``GET /v1/orders/{id}`` is the same document. Poll until ``progress`` is ``100``.
 
-Returned values include:
+.. code-block:: json
 
-“progress”:  float value in the range [0-100] which represents the percentage of completion for the most recently requested animated code.
+   {
+     "progress": 55.6,
+     "queue": 0,
+     "order": "1629832688_3F9UYOQ9",
+     "stage": "Rendering",
+     "serverBoot": "boot-id",
+     "mayaRestarts": 0,
+     "arnoldRestarts": 0,
+     "paused": false,
+     "cancelled": false
+   }
 
-“stage”: a string description of the type of work currently being done to create the order. Example values include:
+``progress`` is a number from 0 to 100. ``queue`` is how many orders are waiting to start. ``stage`` is the current step. ``paused`` and ``cancelled`` report the control calls below. ``mayaRestarts`` and ``arnoldRestarts`` are counts, never negative. When the mp4 exists, the object also contains ``mp4``.
 
-'Order Creation'
-'Order Definition'
-'Animation'
-'Rendering'
-'Watermarking'
-'Gif Creation'
-'Mp4 Creation'
-'Internal File Verification'
-'External File Verification'
-'Order Complete'
+``stage`` moves through ``Order Creation``, ``Order Definition``, ``Animation``, ``Rendering``, ``Watermarking``, ``Gif Creation``, ``Mp4 Creation``, ``Internal File Verification``, ``External File Verification``, and ``Order Complete``. A failed order uses a ``stage`` that starts with ``Failed:``.
 
+An unknown order is ``401``.
 
-“queue”: an integer of the count of un started orders currently in the request queue. If queue is non-zero, the system is at maximum capacity and progress speed will be delayed. If queue is non-zero, most front end client systems communicate this information to users to help assure them as to why processing is slower than usual.
+Media
+=====
 
-Example URL:
+These reads return the file when it is ready.
 
-https://api.acme.codes/orders/1444979323_ODFAUQSE/progress
+- ``GET /v1/orders/{id}/mp4`` displays the mp4. ``GET /v1/orders/{id}/mp4-file`` downloads it.
+- ``GET /v1/orders/{id}/gif`` and ``GET /v1/orders/{id}/gif-file``
+- ``GET /v1/orders/{id}/fbx`` and ``GET /v1/orders/{id}/fbx-file``
+- ``GET /v1/orders/{id}/png``
+- ``GET /v1/orders/{id}/frames/{frame}`` is one PNG frame. ``{frame}`` is the frame number.
+- ``GET /v1/orders/{id}/frames/all.zip`` is a zip of the frames.
 
-Example return values:
-::
+``202`` means the file is not ready. Poll progress, then request it again. ``404`` means the order does not exist. ``500`` means the order failed.
 
-    {"queue": 10, "progress": 0, "stage": "Workspace Creation"}
-    {"queue": 0, "progress": 3, "stage": "Order Creation"}
-    {"queue": 0, "progress": 15.9 "stage": "Animation"}
-    {"queue": 0, "progress": 55.6, "stage": "Rendering"}
-    {"queue": 0, "progress": 100, "stage": "Order Complete"}
+The create response also names the published file, such as ``/v1/orders/{id}/AcmeCode_810403.mp4``. That URL is the static copy and is present once ``progress`` is ``100``.
 
-/orders/#/<mediaFile>
-"""""""""""""""""""""
+File size
+=========
 
-The /orders/#/<mediaFile> refer to target mp4, fbx, gif, png, or zip files. This endpoint is rarely derived because the full path to this endpoint and the target media file to be retrieved is always returned in the response to the original call to ``/new``
+``GET /v1/orders/{id}/mp4-file-info``, ``gif-file-info``, and ``fbx-file-info`` report the byte size.
 
-/anims
-""""""
+``200`` returns ``{"fileSize": 12345}``. ``202`` returns ``{"status": 202}`` while the file is absent.
 
-The /anims resource returns a machine readable JSON-formatted response flat list of available animations. Each listing is a valid request for the 'anim' argument of the '/new' resource.
+Control
+=======
 
-.. code-block:: javascript
+``POST /v1/orders/{id}/pause`` sets the order to paused and returns ``{"paused": true}``. It stays paused until resume. Rendering holds between frames.
 
-    ["Breeze", "Breeze_Long", "Circle", "Circle_Ducks", "Cube", "Cubie", "Cubie_Image", "Cubist_Smooth", "Exchange", "Graviton", "Gravity", "Kaleidoscope", "Kaleidoscope_OffsetA", "Kaleidoscope_OffsetB", "Pinwheel", "Pinwheel_Walking", "Quicksilver", "Spin", "Spin_Right", "Spinfast", "Spinfast_Right", "SpriteSquad", "Still", "Vanish"]
+``POST /v1/orders/{id}/resume`` clears the pause and returns ``{"paused": false}``. An order that is already running stays running.
 
-Real time example link:
+``POST /v1/orders/{id}/cancel`` stops the order and keeps the files. The response is ``{"cancelled": true}``.
 
-`https://api.acme.cdes/anims <https://api.acme.codes/anims>`_
+``DELETE /v1/orders/{id}`` removes the order and its published files. ``204`` has an empty body. A missing order that once had a valid id is also ``204``. An id that is not an order id is ``404``. An order that is still rendering, including a paused one, is ``409`` with ``{"error": "Order is still processing. Cancel it before deleting."}``. Cancel it, then delete it.
 
-/anims/<anim>
-"""""""""""""
+``POST /v1/orders/{id}/refresh`` starts the order's pipeline again. Success is the text ``Order refreshing...``.
 
-More detailed information on each animation is available in the corresponding path. |br|
-Example details include internal animation block timing, animation label descriptive tag values, default time length, and current retail prices.
+An unknown order on pause, resume, or cancel is ``404`` JSON.
 
-.. code-block:: javascript
+POST /v1/orders/{id}/image
+==========================
 
-    {"length": null, "blocks": [[0, 10]], "price": 1.0, "tags": ["qrcode", "spin", "rotating", "constant", "image", "clockwise", "3d"]}
+Uploads one image into an existing order. ``multipart/form-data``, file field ``ufile``, plus ``email`` or ``apiKey``. See `Image <Image.html>`_. ``200`` returns ``{"filename", "order"}``. A missing order is ``404``. A missing credential, a mismatched email, or an email that is not verified within 31 days is ``401``.
 
-Real time example link:
+GET /v1/anims
+=============
 
-`https://api.acme.cdes/anims/Spin <https://api.acme.codes/anims/Spin>`_
+Returns a JSON array of animation names. Each name is a legal ``anim`` value. Names are case sensitive.
 
+``GET /v1/anims/Spin`` returns that animation's definition: timing, price, and tags. An unknown name is ``404``.
 
-/version
-""""""""
+Preview movies of those names are described on the `thumbnails <thumbnails.html>`_ page. A human list is at `https://api.acme.codes/AnimationLibrary <https://api.acme.codes/AnimationLibrary>`_.
 
-This resource returns a JSON-formatted response containing software build and date information about this service.
+GET /v1/version
+===============
 
-.. code-block:: javascript
-
-    {"buildNumber": 12123, "buildTime": "Mon Aug 23 15:41:41 2021", "version": "0.8", "branch": "master", "buildMachine": "RCentral_bf03"}
-
-Real time example link:
-
-`https://api.acme.cdes/version <https://api.acme.codes/version>`_
-
-
+Returns JSON with the running build: ``buildNumber``, ``buildTime``, ``version``, ``branch``, and ``buildMachine``.

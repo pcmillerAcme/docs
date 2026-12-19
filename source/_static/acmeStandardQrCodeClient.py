@@ -17,34 +17,29 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-import re
-import requests
+import sys
 import tempfile
 from os.path import join
 
-# Setup Request for animation
-request_object = requests.Session()
-code_request_url = (
-    'https://api.acme.codes/new?'  # Creation endpoint
-    'msg=fromDocumentationAcmeStandardQrCodeClient.py'  # Message to embed into the QR code
-    '&format=png'  # Request return format of image png file
-    '&xres=400'   # Slightly better resolution than default
-    '&yres=400'   # Slightly better resolution than default
+import requests
+
+response = requests.post(
+    'https://api.acme.codes/v1/orders',
+    json={
+        'msg': 'fromDocumentationAcmeStandardQrCodeClient.py',
+        'format': 'PNG',
+        'xres': 400,
+        'yres': 400,
+    },
+    timeout=120,
 )
+if response.status_code != 201:
+    print('Create failed: ' + str(response.status_code))
+    print(response.text)
+    sys.exit(1)
 
-# Send code request, get png image file in return
-code_request_response = request_object.get(code_request_url)
-if code_request_response.status_code != 200:
-    print('Problem with api call: ' + code_request_url)
-    import sys
-    sys.exit()
-
-# Save the png file locally
-d = code_request_response.headers['content-disposition']
-filename = re.findall("filename=\"(.+)\"", d)[0]
-drop_image_file = join(tempfile.gettempdir(), filename)
-print('Saving file to: ' + drop_image_file)
-with open(drop_image_file, 'wb') as file_handle:
-    for chunk in code_request_response.iter_content(4096):
-        file_handle.write(chunk)
+saved = join(tempfile.gettempdir(), 'acme-code.png')
+print('Saving file to: ' + saved)
+with open(saved, 'wb') as handle:
+    handle.write(response.content)
 print('Done.')

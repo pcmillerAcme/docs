@@ -39,9 +39,9 @@
     <br>
     The animation can be created by clicking the create button.<br>
     <br>
-    If a custom image is specified, it will be uploaded and integrated to the created animation.<br>
+    If a custom image is specified, enter the member email that was verified within the last 31 days. The page stores the picture on a holder order, then creates the animation from that picture.<br>
     <br>
-    If no custom image is specified, the default ACME demonstration logo will be used.<br>
+    If no custom image is specified, the animation is created with no uploaded picture.<br>
     <br>
     After progress is complete, the animation will be displayed below.<br>
     <br>
@@ -52,6 +52,7 @@
     The temporary mp4 file will be:<br><b id="mp4File">--</b><br>
     <br>
     <br>
+    <input type="email" id="acmeEmail" placeholder="member@example.com" /><br>
     <input type="file" id="acmeUploadFile" />
     <button type="button" onclick="getQrCode()">Create Animated Code</button><br>
     <br>

@@ -1,4 +1,7 @@
 build
+.venv
 .idea
+__pycache__/
+*.py[cod]
 source/_static/DemoMp4FromAcme.mp4
 source/_static/DemoPngFromAcme.png

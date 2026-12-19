@@ -19,32 +19,28 @@
 
 function getQrCode()
 {
-// Send request for new animation
-// and retrieve order number response
 let orderRequest = getAbstractedXmlObj();
-orderRequest.tgtUrl = (
-    'https://api.acme.codes/new?' +  // Animation creation endpoint
-    'msg=ThisDemoCodeMadeFromAnimationHtmlJsClient&' +  // Set the message to be embedded into the QR code
-    '&anim=Cube' + // Cube is an interesting animation that renders quickly
-    '&xres=800' +  // higher than default resolution
-    '&yres=800'    // higher than default resolution
-    // ... many other options exist; see documentation on the /new endpoint
-    );
-
 orderRequest.onreadystatechange = function()
     {
-    if (orderRequest.readyState === 4 && orderRequest.status === 200)
+    if (orderRequest.readyState === 4 && orderRequest.status === 201)
         {
         let orderRequestJson = JSON.parse(orderRequest.responseText);
         document.getElementById('orderNumber').innerHTML =
             orderRequestJson.orderNumber;
         document.getElementById('mp4File').innerHTML =
-            orderRequestJson.mp4;
+            'https://api.acme.codes/v1/orders/' +
+            orderRequestJson.orderNumber + '/mp4';
         queryAndUpdateProgress();
         }
     };
-orderRequest.open('GET', orderRequest.tgtUrl);
-orderRequest.send();
+orderRequest.open('POST', 'https://api.acme.codes/v1/orders');
+orderRequest.setRequestHeader('Content-Type', 'application/json');
+orderRequest.send(JSON.stringify({
+    msg: 'ThisDemoCodeMadeFromAnimationHtmlJsClient',
+    anim: 'Spin',
+    xres: 800,
+    yres: 800
+    }));
 }
 
 function queryAndUpdateProgress()
@@ -52,7 +48,7 @@ function queryAndUpdateProgress()
 {
 let progressRequest = getAbstractedXmlObj();
 progressRequest.tgtUrl = (
-    'https://api.acme.codes/orders/' +
+    'https://api.acme.codes/v1/orders/' +
     document.getElementById('orderNumber').innerHTML +
     '/progress');
 progressRequest.onreadystatechange = function()
@@ -64,7 +60,7 @@ progressRequest.onreadystatechange = function()
             orderProgressJson.progress + "%";
         document.getElementById('orderStage').innerHTML =
             orderProgressJson.stage;
-        if (orderProgressJson.progress === 100)
+        if (Number(orderProgressJson.progress) >= 100)
             {
             retrieveMp4Animation();
             }
